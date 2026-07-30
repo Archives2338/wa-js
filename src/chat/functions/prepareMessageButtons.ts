@@ -362,9 +362,17 @@ loader.onFullReady(() => {
 
     const proto: any = namedParams
       ? namedParams.msgProtobuf
-      : args[1].id
+      : args[1]?.id
         ? args[2]
         : args[1];
+
+    // WhatsApp rota la firma de createFanoutMsgStanza server-side por cuenta
+    // (#3497): si no pudimos ubicar un proto para analizar, no intentes procesar
+    // buttons/list — pasa directo al nativo. Wapes no envía botones/listas, así
+    // que esto es passthrough puro y evita el crash (ack 0) que mata el envío.
+    if (!proto) {
+      return await (func as (...args: any[]) => any)(...args);
+    }
 
     if (proto.buttonsMessage) {
       buttonNode = websocket.smax('buttons');
